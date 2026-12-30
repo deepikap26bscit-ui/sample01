@@ -10,10 +10,12 @@ class ProgressScreen extends StatelessWidget {
     super.key,
     required this.state,
     required this.onOpenWord,
+    this.onSignOut,
   });
 
   final SpeakoraState state;
   final VoidCallback onOpenWord;
+  final VoidCallback? onSignOut;
 
   Future<void> _confirmReset(BuildContext context) async {
     final confirm = await showDialog<bool>(
@@ -408,6 +410,33 @@ class ProgressScreen extends StatelessWidget {
                   onChanged: (_) => state.toggleShowIpa(),
                 ),
                 const Divider(color: SpeakoraTheme.border),
+                if (state.userEmail.isNotEmpty && onSignOut != null) ...[
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(
+                      Icons.account_circle_outlined,
+                      color: SpeakoraTheme.primary,
+                    ),
+                    title: Text(
+                      state.userEmail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      'Signed in locally',
+                      style: TextStyle(fontSize: 11.5),
+                    ),
+                    trailing: TextButton(
+                      onPressed: onSignOut,
+                      child: const Text('Sign out'),
+                    ),
+                  ),
+                  const Divider(color: SpeakoraTheme.border),
+                ],
                 TextButton.icon(
                   onPressed: () => _confirmReset(context),
                   icon: const Icon(

@@ -220,4 +220,65 @@ void main() {
     expect(find.text('Word of the Day'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Login validates email/password and signs in to Home',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final state = SpeakoraState();
+    await state.load();
+    await tester.pumpWidget(SpeakoraApp(state: state, requireLogin: true));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('speakora-login')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Empty submit triggers required-field validation.
+    await tester.ensureVisible(find.byKey(const Key('login-submit-btn')));
+    await tester.tap(find.byKey(const Key('login-submit-btn')));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter your email address.'), findsOneWidget);
+    expect(find.text('Please enter your password.'), findsOneWidget);
+    expect(state.isLoggedIn, isFalse);
+
+    // Invalid email + short password trigger format/length validation.
+    await tester.enterText(
+      find.byKey(const Key('login-email-input')),
+      'not-an-email',
+    );
+    await tester.enterText(
+      find.byKey(const Key('login-password-input')),
+      '123',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter a valid email address.'), findsOneWidget);
+    expect(
+      find.text('Password must be at least 6 characters.'),
+      findsOneWidget,
+    );
+
+    // Toggle password visibility and enter valid credentials.
+    await tester.tap(find.byKey(const Key('login-toggle-password')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('login-email-input')),
+      'learner@speakora.app',
+    );
+    await tester.enterText(
+      find.byKey(const Key('login-password-input')),
+      'secret123',
+    );
+    await tester.ensureVisible(find.byKey(const Key('login-submit-btn')));
+    await tester.tap(find.byKey(const Key('login-submit-btn')));
+    await tester.pump(const Duration(milliseconds: 650));
+    await tester.pumpAndSettle();
+
+    expect(state.isLoggedIn, isTrue);
+    expect(state.userEmail, 'learner@speakora.app');
+    expect(find.byKey(const Key('speakora-login')), findsNothing);
+    expect(find.text('Speakora'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'screens/drills_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/login_screen.dart';
 import 'screens/practice_screen.dart';
 import 'screens/progress_screen.dart';
 import 'screens/splash_screen.dart';
@@ -14,7 +15,13 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final state = SpeakoraState();
   await state.load();
-  runApp(SpeakoraApp(state: state, showSplash: true));
+  runApp(
+    SpeakoraApp(
+      state: state,
+      showSplash: true,
+      requireLogin: !state.isLoggedIn,
+    ),
+  );
 }
 
 class SpeakoraApp extends StatefulWidget {
@@ -22,10 +29,12 @@ class SpeakoraApp extends StatefulWidget {
     super.key,
     required this.state,
     this.showSplash = false,
+    this.requireLogin = false,
   });
 
   final SpeakoraState state;
   final bool showSplash;
+  final bool requireLogin;
 
   @override
   State<SpeakoraApp> createState() => _SpeakoraAppState();
@@ -35,6 +44,7 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
   int _tabIndex = 0;
   String _libraryFilter = 'all';
   late bool _showingSplash = widget.showSplash;
+  late bool _showingLogin = widget.requireLogin;
 
   void _openLibrary() => setState(() => _tabIndex = 1);
 
@@ -71,7 +81,16 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
                       if (mounted) setState(() => _showingSplash = false);
                     },
                   )
-                : Scaffold(
+                : _showingLogin
+                    ? LoginScreen(
+                        key: const ValueKey('login'),
+                        initialEmail: widget.state.userEmail,
+                        onLoginSuccess: (email) {
+                          widget.state.signIn(email: email);
+                          setState(() => _showingLogin = false);
+                        },
+                      )
+                    : Scaffold(
                     key: const ValueKey('app-shell'),
                     body: IndexedStack(
               index: _tabIndex,
@@ -96,6 +115,13 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
                 ProgressScreen(
                   state: widget.state,
                   onOpenWord: _openStudio,
+                  onSignOut: () {
+                    widget.state.signOut();
+                    setState(() {
+                      _tabIndex = 0;
+                      _showingLogin = true;
+                    });
+                  },
                 ),
               ],
             ),

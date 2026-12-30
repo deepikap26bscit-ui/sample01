@@ -31,6 +31,8 @@ class SpeakoraState extends ChangeNotifier {
   int _dailyGoal = 8;
   int _streakDays = 3;
   int _xp = 120;
+  bool _isLoggedIn = false;
+  String _userEmail = '';
 
   final List<String> _savedIds = [];
   final Map<String, int> _bestScores = {};
@@ -50,6 +52,8 @@ class SpeakoraState extends ChangeNotifier {
   int get dailyGoal => _dailyGoal;
   int get streakDays => _streakDays;
   int get xp => _xp;
+  bool get isLoggedIn => _isLoggedIn;
+  String get userEmail => _userEmail;
   int get quizCorrect => _quizCorrect;
   int get quizTotal => _quizTotal;
   PracticeResult? get latestResult => _latestResult;
@@ -189,6 +193,8 @@ class SpeakoraState extends ChangeNotifier {
         _dailyGoal = (map['dailyGoal'] as num?)?.toInt() ?? 8;
         _streakDays = (map['streakDays'] as num?)?.toInt() ?? 3;
         _xp = (map['xp'] as num?)?.toInt() ?? 120;
+        _isLoggedIn = map['isLoggedIn'] as bool? ?? false;
+        _userEmail = map['userEmail'] as String? ?? '';
         final selectedId = map['selectedWordId'] as String?;
         if (selectedId != null) {
           _selectedWord = wordById(selectedId) ?? kWordCatalog.first;
@@ -372,6 +378,19 @@ class SpeakoraState extends ChangeNotifier {
     _persist();
   }
 
+  void signIn({required String email}) {
+    _isLoggedIn = true;
+    _userEmail = email.trim();
+    notifyListeners();
+    _persist();
+  }
+
+  void signOut() {
+    _isLoggedIn = false;
+    notifyListeners();
+    _persist();
+  }
+
   Future<void> resetProgress() async {
     _savedIds.clear();
     _bestScores.clear();
@@ -415,6 +434,8 @@ class SpeakoraState extends ChangeNotifier {
           'dailyGoal': _dailyGoal,
           'streakDays': _streakDays,
           'xp': _xp,
+          'isLoggedIn': _isLoggedIn,
+          'userEmail': _userEmail,
           'selectedWordId': _selectedWord.id,
         }),
       );
