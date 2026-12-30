@@ -27,9 +27,13 @@ class HomeScreen extends StatelessWidget {
 
   String _greetingText() {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
+    final base = hour < 12
+        ? 'Good morning'
+        : hour < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+    final firstName = state.userName.trim().split(RegExp(r'\s+')).first;
+    return firstName.isNotEmpty ? '$base, $firstName' : base;
   }
 
   @override

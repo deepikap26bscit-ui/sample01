@@ -418,7 +418,9 @@ class ProgressScreen extends StatelessWidget {
                       color: SpeakoraTheme.primary,
                     ),
                     title: Text(
-                      state.userEmail,
+                      state.userName.isNotEmpty
+                          ? state.userName
+                          : state.userEmail,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -426,9 +428,13 @@ class ProgressScreen extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    subtitle: const Text(
-                      'Signed in locally',
-                      style: TextStyle(fontSize: 11.5),
+                    subtitle: Text(
+                      state.userName.isNotEmpty
+                          ? state.userEmail
+                          : 'Signed in locally',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5),
                     ),
                     trailing: TextButton(
                       onPressed: onSignOut,

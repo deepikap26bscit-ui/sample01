@@ -6,6 +6,7 @@ import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/practice_screen.dart';
 import 'screens/progress_screen.dart';
+import 'screens/register_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/studio_screen.dart';
 import 'state/speakora_state.dart';
@@ -30,11 +31,13 @@ class SpeakoraApp extends StatefulWidget {
     required this.state,
     this.showSplash = false,
     this.requireLogin = false,
+    this.showRegister = false,
   });
 
   final SpeakoraState state;
   final bool showSplash;
   final bool requireLogin;
+  final bool showRegister;
 
   @override
   State<SpeakoraApp> createState() => _SpeakoraAppState();
@@ -44,7 +47,8 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
   int _tabIndex = 0;
   String _libraryFilter = 'all';
   late bool _showingSplash = widget.showSplash;
-  late bool _showingLogin = widget.requireLogin;
+  late bool _showingLogin = widget.requireLogin || widget.showRegister;
+  late bool _showingRegister = widget.showRegister;
 
   void _openLibrary() => setState(() => _tabIndex = 1);
 
@@ -82,14 +86,34 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
                     },
                   )
                 : _showingLogin
-                    ? LoginScreen(
-                        key: const ValueKey('login'),
-                        initialEmail: widget.state.userEmail,
-                        onLoginSuccess: (email) {
-                          widget.state.signIn(email: email);
-                          setState(() => _showingLogin = false);
-                        },
-                      )
+                    ? _showingRegister
+                        ? RegisterScreen(
+                            key: const ValueKey('register'),
+                            onRegisterSuccess: (name, email) {
+                              widget.state.register(name: name, email: email);
+                              setState(() {
+                                _showingRegister = false;
+                                _showingLogin = false;
+                              });
+                            },
+                            onBackToLogin: () {
+                              setState(() => _showingRegister = false);
+                            },
+                          )
+                        : LoginScreen(
+                            key: const ValueKey('login'),
+                            initialEmail: widget.state.userEmail,
+                            onLoginSuccess: (email) {
+                              widget.state.signIn(email: email);
+                              setState(() {
+                                _showingRegister = false;
+                                _showingLogin = false;
+                              });
+                            },
+                            onCreateAccount: () {
+                              setState(() => _showingRegister = true);
+                            },
+                          )
                     : Scaffold(
                     key: const ValueKey('app-shell'),
                     body: IndexedStack(
@@ -119,6 +143,7 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
                     widget.state.signOut();
                     setState(() {
                       _tabIndex = 0;
+                      _showingRegister = false;
                       _showingLogin = true;
                     });
                   },

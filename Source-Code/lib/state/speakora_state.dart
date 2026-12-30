@@ -32,6 +32,7 @@ class SpeakoraState extends ChangeNotifier {
   int _streakDays = 3;
   int _xp = 120;
   bool _isLoggedIn = false;
+  String _userName = '';
   String _userEmail = '';
 
   final List<String> _savedIds = [];
@@ -53,6 +54,7 @@ class SpeakoraState extends ChangeNotifier {
   int get streakDays => _streakDays;
   int get xp => _xp;
   bool get isLoggedIn => _isLoggedIn;
+  String get userName => _userName;
   String get userEmail => _userEmail;
   int get quizCorrect => _quizCorrect;
   int get quizTotal => _quizTotal;
@@ -194,6 +196,7 @@ class SpeakoraState extends ChangeNotifier {
         _streakDays = (map['streakDays'] as num?)?.toInt() ?? 3;
         _xp = (map['xp'] as num?)?.toInt() ?? 120;
         _isLoggedIn = map['isLoggedIn'] as bool? ?? false;
+        _userName = map['userName'] as String? ?? '';
         _userEmail = map['userEmail'] as String? ?? '';
         final selectedId = map['selectedWordId'] as String?;
         if (selectedId != null) {
@@ -378,11 +381,18 @@ class SpeakoraState extends ChangeNotifier {
     _persist();
   }
 
-  void signIn({required String email}) {
+  void signIn({required String email, String? name}) {
     _isLoggedIn = true;
     _userEmail = email.trim();
+    if (name != null && name.trim().isNotEmpty) {
+      _userName = name.trim();
+    }
     notifyListeners();
     _persist();
+  }
+
+  void register({required String name, required String email}) {
+    signIn(email: email, name: name);
   }
 
   void signOut() {
@@ -435,6 +445,7 @@ class SpeakoraState extends ChangeNotifier {
           'streakDays': _streakDays,
           'xp': _xp,
           'isLoggedIn': _isLoggedIn,
+          'userName': _userName,
           'userEmail': _userEmail,
           'selectedWordId': _selectedWord.id,
         }),

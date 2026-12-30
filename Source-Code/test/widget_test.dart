@@ -281,4 +281,85 @@ void main() {
     expect(find.text('Speakora'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Registration validates all fields and creates local account',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final state = SpeakoraState();
+    await state.load();
+    await tester.pumpWidget(SpeakoraApp(state: state, requireLogin: true));
+    await tester.pumpAndSettle();
+
+    // Switch from Login to Register screen.
+    await tester.ensureVisible(find.byKey(const Key('go-to-register-btn')));
+    await tester.tap(find.byKey(const Key('go-to-register-btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('speakora-register')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Empty submit validates all four fields.
+    await tester.ensureVisible(find.byKey(const Key('register-submit-btn')));
+    await tester.tap(find.byKey(const Key('register-submit-btn')));
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter your full name.'), findsOneWidget);
+    expect(find.text('Please enter your email address.'), findsOneWidget);
+    expect(find.text('Please enter a password.'), findsOneWidget);
+    expect(find.text('Please confirm your password.'), findsOneWidget);
+
+    // Invalid values trigger specific validation messages.
+    await tester.enterText(find.byKey(const Key('register-name-input')), 'A');
+    await tester.enterText(
+      find.byKey(const Key('register-email-input')),
+      'bad-email',
+    );
+    await tester.enterText(
+      find.byKey(const Key('register-password-input')),
+      '1234',
+    );
+    await tester.enterText(
+      find.byKey(const Key('register-confirm-input')),
+      '9999',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Name must be at least 2 characters.'), findsOneWidget);
+    expect(find.text('Please enter a valid email address.'), findsOneWidget);
+    expect(
+      find.text('Password must be at least 6 characters.'),
+      findsOneWidget,
+    );
+    expect(find.text('Passwords do not match.'), findsOneWidget);
+
+    // Valid values register user and open Home.
+    await tester.enterText(
+      find.byKey(const Key('register-name-input')),
+      'Priya Nair',
+    );
+    await tester.enterText(
+      find.byKey(const Key('register-email-input')),
+      'priya@speakora.app',
+    );
+    await tester.enterText(
+      find.byKey(const Key('register-password-input')),
+      'speakora1',
+    );
+    await tester.enterText(
+      find.byKey(const Key('register-confirm-input')),
+      'speakora1',
+    );
+    await tester.ensureVisible(find.byKey(const Key('register-submit-btn')));
+    await tester.tap(find.byKey(const Key('register-submit-btn')));
+    await tester.pump(const Duration(milliseconds: 650));
+    await tester.pumpAndSettle();
+
+    expect(state.isLoggedIn, isTrue);
+    expect(state.userName, 'Priya Nair');
+    expect(state.userEmail, 'priya@speakora.app');
+    expect(find.byKey(const Key('speakora-register')), findsNothing);
+    expect(find.textContaining('Priya'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

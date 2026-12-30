@@ -8,10 +8,12 @@ class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
     required this.onLoginSuccess,
+    this.onCreateAccount,
     this.initialEmail = '',
   });
 
   final ValueChanged<String> onLoginSuccess;
+  final VoidCallback? onCreateAccount;
   final String initialEmail;
 
   @override
@@ -370,7 +372,35 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                if (widget.onCreateAccount != null) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        'New to Speakora?',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: SpeakoraTheme.inkMuted,
+                        ),
+                      ),
+                      TextButton(
+                        key: const Key('go-to-register-btn'),
+                        onPressed: _submitting ? null : widget.onCreateAccount,
+                        child: const Text(
+                          'Create account',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: SpeakoraTheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 12),
                 // Friendly offline note.
                 Container(
                   padding: const EdgeInsets.all(14),
