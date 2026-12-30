@@ -29,9 +29,13 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
   int _tabIndex = 0;
   String _libraryFilter = 'all';
 
+  void _openLibrary() => setState(() => _tabIndex = 1);
+
   void _openStudio() => setState(() => _tabIndex = 2);
 
   void _openDrills() => setState(() => _tabIndex = 3);
+
+  void _openProgress() => setState(() => _tabIndex = 4);
 
   void _openCategory(String categoryId) {
     setState(() {
@@ -55,9 +59,11 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
               children: [
                 HomeScreen(
                   state: widget.state,
+                  onOpenLibrary: _openLibrary,
                   onOpenStudio: _openStudio,
                   onOpenCategory: _openCategory,
                   onOpenDrills: _openDrills,
+                  onOpenProgress: _openProgress,
                 ),
                 PracticeScreen(
                   state: widget.state,

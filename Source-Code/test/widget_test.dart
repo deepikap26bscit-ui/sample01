@@ -51,7 +51,12 @@ void main() {
     await state.load();
     await tester.pumpWidget(SpeakoraApp(state: state));
 
-    await tester.tap(find.text('Library'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Library'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Word Library'), findsOneWidget);
@@ -82,7 +87,12 @@ void main() {
     await state.load();
     await tester.pumpWidget(SpeakoraApp(state: state));
 
-    await tester.tap(find.text('Drills'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Drills'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Sound Drills'), findsOneWidget);
@@ -92,7 +102,12 @@ void main() {
     expect(state.quizTotal, 1);
     expect(find.text('Next pair'), findsOneWidget);
 
-    await tester.tap(find.text('Progress'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Progress'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Your Progress'), findsOneWidget);
@@ -112,16 +127,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Speakora'), findsOneWidget);
+    expect(find.text('Word of the Day'), findsOneWidget);
+    expect(find.text('Quick Navigation'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(find.text("Today's Goal"), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('Practice Categories'), findsOneWidget);
+    expect(find.text('Guided Drills'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // Toggle accent directly from Home header and navigate tabs.
-    await tester.tap(find.text('Library'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Library'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Word Library'), findsOneWidget);
     expect(find.text('Beginner'), findsWidgets);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Studio'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Studio'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.textContaining('Word 1 of'), findsOneWidget);
     await tester.tap(find.byTooltip('Next word'));
@@ -132,7 +168,12 @@ void main() {
     expect(find.textContaining('Word 1 of'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Drills'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Drills'),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Twisters'));
     await tester.pumpAndSettle();
@@ -141,7 +182,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Progress'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Progress'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Level 2 Speaker'), findsOneWidget);
     expect(tester.takeException(), isNull);
