@@ -5,6 +5,7 @@ import 'screens/drills_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/practice_screen.dart';
 import 'screens/progress_screen.dart';
+import 'screens/splash_screen.dart';
 import 'screens/studio_screen.dart';
 import 'state/speakora_state.dart';
 import 'theme/speakora_theme.dart';
@@ -13,13 +14,18 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final state = SpeakoraState();
   await state.load();
-  runApp(SpeakoraApp(state: state));
+  runApp(SpeakoraApp(state: state, showSplash: true));
 }
 
 class SpeakoraApp extends StatefulWidget {
-  const SpeakoraApp({super.key, required this.state});
+  const SpeakoraApp({
+    super.key,
+    required this.state,
+    this.showSplash = false,
+  });
 
   final SpeakoraState state;
+  final bool showSplash;
 
   @override
   State<SpeakoraApp> createState() => _SpeakoraAppState();
@@ -28,6 +34,7 @@ class SpeakoraApp extends StatefulWidget {
 class _SpeakoraAppState extends State<SpeakoraApp> {
   int _tabIndex = 0;
   String _libraryFilter = 'all';
+  late bool _showingSplash = widget.showSplash;
 
   void _openLibrary() => setState(() => _tabIndex = 1);
 
@@ -53,8 +60,20 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
           title: 'Speakora',
           debugShowCheckedModeBanner: false,
           theme: SpeakoraTheme.buildLightTheme(),
-          home: Scaffold(
-            body: IndexedStack(
+          home: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 420),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            child: _showingSplash
+                ? SplashScreen(
+                    key: const ValueKey('splash'),
+                    onFinished: () {
+                      if (mounted) setState(() => _showingSplash = false);
+                    },
+                  )
+                : Scaffold(
+                    key: const ValueKey('app-shell'),
+                    body: IndexedStack(
               index: _tabIndex,
               children: [
                 HomeScreen(
@@ -124,6 +143,7 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
                 ],
               ),
             ),
+          ),
           ),
         );
       },

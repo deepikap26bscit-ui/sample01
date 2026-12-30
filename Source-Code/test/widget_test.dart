@@ -192,4 +192,32 @@ void main() {
     expect(find.text('Level 2 Speaker'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Splash screen shows logo, name, animation, and opens Home',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final state = SpeakoraState();
+    await state.load();
+    await tester.pumpWidget(SpeakoraApp(state: state, showSplash: true));
+
+    // Splash visible on initial frame.
+    expect(find.byKey(const Key('speakora-splash')), findsOneWidget);
+    expect(find.text('SPEAKORA'), findsOneWidget);
+    expect(find.text('Master English pronunciation'), findsOneWidget);
+    expect(find.text('Preparing your studio...'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Advance past splash duration and transition to Home.
+    await tester.pump(const Duration(milliseconds: 2000));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('speakora-splash')), findsNothing);
+    expect(find.text('Speakora'), findsOneWidget);
+    expect(find.text('Word of the Day'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
