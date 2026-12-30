@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/speakora_catalog.dart';
@@ -20,16 +21,40 @@ class StudioScreen extends StatefulWidget {
   State<StudioScreen> createState() => _StudioScreenState();
 }
 
-class _StudioScreenState extends State<StudioScreen> {
+class _StudioScreenState extends State<StudioScreen>
+    with SingleTickerProviderStateMixin {
+  final _scrollController = ScrollController();
+  late final AnimationController _pulseController;
   bool _isPlaying = false;
   bool _isRecording = false;
   int _activeSyllable = -1;
   Timer? _playTimer;
 
   @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    );
+  }
+
+  @override
   void dispose() {
     _playTimer?.cancel();
+    _pulseController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _setRecording(bool value) {
+    setState(() => _isRecording = value);
+    if (value) {
+      _pulseController.repeat(reverse: true);
+    } else {
+      _pulseController.stop();
+      _pulseController.value = 0;
+    }
   }
 
   void _stopPlayback() {
@@ -79,12 +104,39 @@ class _StudioScreenState extends State<StudioScreen> {
     if (_isPlaying) _stopPlayback();
 
     if (!_isRecording) {
-      setState(() => _isRecording = true);
+      HapticFeedback.mediumImpact();
+      _setRecording(true);
       return;
     }
 
-    setState(() => _isRecording = false);
+    HapticFeedback.lightImpact();
+    _setRecording(false);
     widget.state.scoreCurrentWord();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        final target = (_scrollController.offset + 220)
+            .clamp(0.0, _scrollController.position.maxScrollExtent);
+        _scrollController.animateTo(
+          target,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+  }
+
+  void _goPreviousWord() {
+    _stopPlayback();
+    _setRecording(false);
+    HapticFeedback.selectionClick();
+    widget.state.selectPreviousWord();
+  }
+
+  void _goNextWord() {
+    _stopPlayback();
+    _setRecording(false);
+    HapticFeedback.selectionClick();
+    widget.state.selectNextWord();
   }
 
   @override
@@ -123,33 +175,79 @@ class _StudioScreenState extends State<StudioScreen> {
         ],
       ),
       body: ListView(
+        controller: _scrollController,
         key: const Key('studio-scroll'),
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 30),
         children: [
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _PillSegment<Accent>(
+                  values: Accent.values,
+                  selected: widget.state.accent,
+                  labelOf: (a) => a.code,
+                  onChanged: (a) {
+                    HapticFeedback.selectionClick();
+                    widget.state.setAccent(a);
+                  },
+                ),
+                _PillSegment<double>(
+                  values: const [0.6, 0.85, 1.0],
+                  selected: widget.state.speed,
+                  labelOf: (s) => '${s}x',
+                  onChanged: (s) {
+                    HapticFeedback.selectionClick();
+                    widget.state.setSpeed(s);
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
-              _PillSegment<Accent>(
-                values: Accent.values,
-                selected: widget.state.accent,
-                labelOf: (a) => a.code,
-                onChanged: widget.state.setAccent,
+              Text(
+                'Word ${widget.state.selectedWordIndex + 1} of ${widget.state.allWords.length}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: SpeakoraTheme.inkMuted,
+                ),
               ),
               const Spacer(),
-              _PillSegment<double>(
-                values: const [0.6, 0.85, 1.0],
-                selected: widget.state.speed,
-                labelOf: (s) => '${s}x',
-                onChanged: widget.state.setSpeed,
+              IconButton(
+                tooltip: 'Previous word',
+                visualDensity: VisualDensity.compact,
+                onPressed: _goPreviousWord,
+                icon: const Icon(Icons.chevron_left_rounded),
+              ),
+              IconButton(
+                tooltip: 'Next word',
+                visualDensity: VisualDensity.compact,
+                onPressed: _goNextWord,
+                icon: const Icon(Icons.chevron_right_rounded),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
               color: SpeakoraTheme.surface,
               borderRadius: BorderRadius.circular(26),
               border: Border.all(color: SpeakoraTheme.border),
+              boxShadow: [
+                BoxShadow(
+                  color: SpeakoraTheme.ink.withValues(alpha: 0.04),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
             child: Column(
               children: [
@@ -249,6 +347,29 @@ class _StudioScreenState extends State<StudioScreen> {
                     color: SpeakoraTheme.inkMuted,
                   ),
                 ),
+                if (widget.state.showIpa && word.ipaUs != word.ipaUk) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: SpeakoraTheme.background,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      widget.state.accent == Accent.us
+                          ? 'UK: ${word.ipaUk}'
+                          : 'US: ${word.ipaUs}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: SpeakoraTheme.inkMuted,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 18),
                 Wrap(
                   alignment: WrapAlignment.center,
@@ -260,6 +381,7 @@ class _StudioScreenState extends State<StudioScreen> {
                     final highlighted = idx == _activeSyllable;
                     return GestureDetector(
                       onTap: () {
+                        HapticFeedback.selectionClick();
                         setState(() => _activeSyllable = idx);
                         Future<void>.delayed(
                           const Duration(milliseconds: 450),
@@ -363,30 +485,65 @@ class _StudioScreenState extends State<StudioScreen> {
                     GestureDetector(
                       key: const Key('studio-mic-btn'),
                       onTap: _toggleRecording,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        width: 66,
-                        height: 66,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _isRecording
-                              ? SpeakoraTheme.accentCoral
-                              : SpeakoraTheme.primary,
-                          boxShadow: [
-                            BoxShadow(
-                              color: (_isRecording
-                                      ? SpeakoraTheme.accentCoral
-                                      : SpeakoraTheme.primary)
-                                  .withValues(alpha: 0.34),
-                              blurRadius: _isRecording ? 22 : 14,
-                              offset: const Offset(0, 6),
+                      child: AnimatedBuilder(
+                        animation: _pulseController,
+                        builder: (context, child) {
+                          final pulse = _isRecording
+                              ? _pulseController.value
+                              : 0.0;
+                          return SizedBox(
+                            width: 82,
+                            height: 82,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                if (_isRecording)
+                                  Transform.scale(
+                                    scale: 1.0 + (pulse * 0.22),
+                                    child: Container(
+                                      width: 68,
+                                      height: 68,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: SpeakoraTheme.accentCoral
+                                            .withValues(
+                                          alpha: 0.22 * (1 - pulse * 0.55),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                child!,
+                              ],
                             ),
-                          ],
-                        ),
-                        child: Icon(
-                          _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
-                          color: Colors.white,
-                          size: 30,
+                          );
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          width: 66,
+                          height: 66,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: _isRecording
+                                ? SpeakoraTheme.micRecordingGradient
+                                : SpeakoraTheme.brandGradient,
+                            boxShadow: [
+                              BoxShadow(
+                                color: (_isRecording
+                                        ? SpeakoraTheme.accentCoral
+                                        : SpeakoraTheme.primary)
+                                    .withValues(alpha: 0.34),
+                                blurRadius: _isRecording ? 22 : 14,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            _isRecording
+                                ? Icons.stop_rounded
+                                : Icons.mic_rounded,
+                            color: Colors.white,
+                            size: 30,
+                          ),
                         ),
                       ),
                     ),
@@ -394,11 +551,7 @@ class _StudioScreenState extends State<StudioScreen> {
                     Expanded(
                       child: OutlinedButton(
                         key: const Key('studio-next-btn'),
-                        onPressed: () {
-                          _stopPlayback();
-                          setState(() => _isRecording = false);
-                          widget.state.selectNextWord();
-                        },
+                        onPressed: _goNextWord,
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -439,13 +592,10 @@ class _StudioScreenState extends State<StudioScreen> {
             ScoreCard(
               result: result,
               onRetry: () {
-                setState(() => _isRecording = true);
+                HapticFeedback.mediumImpact();
+                _setRecording(true);
               },
-              onNext: () {
-                _stopPlayback();
-                setState(() => _isRecording = false);
-                widget.state.selectNextWord();
-              },
+              onNext: _goNextWord,
             ),
           ],
           const SizedBox(height: 16),
@@ -556,21 +706,27 @@ class _PillSegment<T> extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: values.map((v) {
           final active = v == selected;
-          return GestureDetector(
-            onTap: () => onChanged(v),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: active ? SpeakoraTheme.primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Text(
-                labelOf(v),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: active ? Colors.white : SpeakoraTheme.inkMuted,
+          return Material(
+            color: active ? SpeakoraTheme.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(99),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(99),
+              onTap: () => onChanged(v),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: active ? SpeakoraTheme.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  labelOf(v),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: active ? Colors.white : SpeakoraTheme.inkMuted,
+                  ),
                 ),
               ),
             ),

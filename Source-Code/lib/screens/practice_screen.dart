@@ -151,51 +151,62 @@ class _PracticeScreenState extends State<PracticeScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${words.length} word${words.length == 1 ? '' : 's'}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: SpeakoraTheme.inkMuted,
-                  ),
-                ),
-                const Spacer(),
-                ...Difficulty.values.map((d) {
-                  final active = _difficulty == d;
-                  return Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(99),
-                      onTap: () =>
-                          setState(() => _difficulty = active ? null : d),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color:
-                              active ? d.softColor : SpeakoraTheme.surface,
-                          borderRadius: BorderRadius.circular(99),
-                          border: Border.all(
-                            color: active ? d.color : SpeakoraTheme.border,
-                          ),
-                        ),
-                        child: Text(
-                          d.label.substring(0, 3),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color:
-                                active ? d.color : SpeakoraTheme.inkMuted,
-                          ),
-                        ),
+                Row(
+                  children: [
+                    Text(
+                      '${words.length} word${words.length == 1 ? '' : 's'}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: SpeakoraTheme.inkMuted,
                       ),
                     ),
-                  );
-                }),
+                    const Spacer(),
+                    Text(
+                      '${words.where((w) => widget.state.isMastered(w.id)).length} mastered',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: SpeakoraTheme.success,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: _DifficultyPill(
+                          label: 'All levels',
+                          active: _difficulty == null,
+                          color: SpeakoraTheme.primary,
+                          softColor: SpeakoraTheme.primarySoft,
+                          onTap: () => setState(() => _difficulty = null),
+                        ),
+                      ),
+                      ...Difficulty.values.map((d) {
+                        final active = _difficulty == d;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: _DifficultyPill(
+                            label: d.label,
+                            active: active,
+                            color: d.color,
+                            softColor: d.softColor,
+                            onTap: () =>
+                                setState(() => _difficulty = active ? null : d),
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -221,23 +232,44 @@ class _PracticeScreenState extends State<PracticeScreen> {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          const Text(
-                            'No matching words yet',
-                            style: TextStyle(
+                          Text(
+                            widget.selectedFilter == 'saved'
+                                ? 'No saved words yet'
+                                : widget.selectedFilter == 'mastered'
+                                    ? 'No mastered words yet'
+                                    : 'No matching words yet',
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: SpeakoraTheme.ink,
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'Try another filter or add your own custom word to practice.',
+                          Text(
+                            widget.selectedFilter == 'saved'
+                                ? 'Bookmark words in the library or Studio to practice them here.'
+                                : widget.selectedFilter == 'mastered'
+                                    ? 'Score 85% or higher on a word in Studio to master it.'
+                                    : 'Try another filter or add your own custom word to practice.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 13,
                               color: SpeakoraTheme.inkMuted,
                             ),
                           ),
+                          if (widget.selectedFilter != 'all' ||
+                              _difficulty != null ||
+                              _query.isNotEmpty) ...[
+                            const SizedBox(height: 14),
+                            OutlinedButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _difficulty = null);
+                                widget.onFilterChanged('all');
+                              },
+                              child: const Text('Clear filters'),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -275,6 +307,51 @@ class _PracticeScreenState extends State<PracticeScreen> {
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add word'),
+      ),
+    );
+  }
+}
+
+class _DifficultyPill extends StatelessWidget {
+  const _DifficultyPill({
+    required this.label,
+    required this.active,
+    required this.color,
+    required this.softColor,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final Color color;
+  final Color softColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: active ? softColor : SpeakoraTheme.surface,
+      borderRadius: BorderRadius.circular(99),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(99),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(
+              color: active ? color : SpeakoraTheme.border,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: active ? color : SpeakoraTheme.inkMuted,
+            ),
+          ),
+        ),
       ),
     );
   }

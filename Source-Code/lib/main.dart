@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/drills_screen.dart';
@@ -73,37 +74,49 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
                 ),
               ],
             ),
-            bottomNavigationBar: NavigationBar(
-              selectedIndex: _tabIndex,
-              onDestinationSelected: (index) =>
-                  setState(() => _tabIndex = index),
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
-                  label: 'Home',
+            bottomNavigationBar: DecoratedBox(
+              decoration: const BoxDecoration(
+                color: SpeakoraTheme.surface,
+                border: Border(
+                  top: BorderSide(color: SpeakoraTheme.border),
                 ),
-                NavigationDestination(
-                  icon: Icon(Icons.menu_book_outlined),
-                  selectedIcon: Icon(Icons.menu_book_rounded),
-                  label: 'Library',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.mic_none_rounded),
-                  selectedIcon: Icon(Icons.mic_rounded),
-                  label: 'Studio',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.hearing_outlined),
-                  selectedIcon: Icon(Icons.hearing_rounded),
-                  label: 'Drills',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.bar_chart_outlined),
-                  selectedIcon: Icon(Icons.bar_chart_rounded),
-                  label: 'Progress',
-                ),
-              ],
+              ),
+              child: NavigationBar(
+                selectedIndex: _tabIndex,
+                onDestinationSelected: (index) {
+                  if (index != _tabIndex) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _tabIndex = index);
+                  }
+                },
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.home_outlined),
+                    selectedIcon: Icon(Icons.home_rounded),
+                    label: 'Home',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.menu_book_outlined),
+                    selectedIcon: Icon(Icons.menu_book_rounded),
+                    label: 'Library',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.mic_none_rounded),
+                    selectedIcon: Icon(Icons.mic_rounded),
+                    label: 'Studio',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.hearing_outlined),
+                    selectedIcon: Icon(Icons.hearing_rounded),
+                    label: 'Drills',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.bar_chart_outlined),
+                    selectedIcon: Icon(Icons.bar_chart_rounded),
+                    label: 'Progress',
+                  ),
+                ],
+              ),
             ),
           ),
         );

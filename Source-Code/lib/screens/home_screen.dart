@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/speakora_catalog.dart';
@@ -20,9 +21,17 @@ class HomeScreen extends StatelessWidget {
   final ValueChanged<String> onOpenCategory;
   final VoidCallback onOpenDrills;
 
+  String _greetingText() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning · speak clearly';
+    if (hour < 17) return 'Good afternoon · keep practicing';
+    return 'Good evening · daily warm-up';
+  }
+
   @override
   Widget build(BuildContext context) {
     final wordOfDay = state.wordOfTheDay;
+    final showResumeCard = state.selectedWord.id != wordOfDay.id;
 
     return SafeArea(
       child: ListView(
@@ -31,15 +40,18 @@ class HomeScreen extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [SpeakoraTheme.primary, Color(0xFF7C3AED)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(13),
+                  gradient: SpeakoraTheme.brandGradient,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: SpeakoraTheme.primary.withValues(alpha: 0.25),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 child: const Icon(
                   Icons.graphic_eq_rounded,
@@ -47,12 +59,12 @@ class HomeScreen extends StatelessWidget {
                   size: 22,
                 ),
               ),
-              const SizedBox(width: 10),
-              const Expanded(
+              const SizedBox(width: 11),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'Speakora',
                       style: TextStyle(
                         fontSize: 22,
@@ -62,8 +74,10 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Speak clearly, every day',
-                      style: TextStyle(
+                      _greetingText(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
                         fontSize: 12,
                         color: SpeakoraTheme.inkMuted,
                         fontWeight: FontWeight.w500,
@@ -72,9 +86,44 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 6),
+              Material(
+                color: SpeakoraTheme.primarySoft,
+                borderRadius: BorderRadius.circular(99),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(99),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    state.setAccent(
+                      state.accent == Accent.us ? Accent.uk : Accent.us,
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(
+                        color: SpeakoraTheme.primary.withValues(alpha: 0.2),
+                      ),
+                    ),
+                    child: Text(
+                      state.accent.code,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: SpeakoraTheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
+                  horizontal: 10,
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
@@ -92,11 +141,11 @@ class HomeScreen extends StatelessWidget {
                       size: 16,
                       color: SpeakoraTheme.accentCoral,
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 3),
                     Text(
                       '${state.streakDays}d',
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 12,
                         fontWeight: FontWeight.w800,
                         color: SpeakoraTheme.accentCoral,
                       ),
@@ -108,12 +157,23 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           _DailyGoalCard(state: state, onContinue: onOpenStudio),
+          if (showResumeCard) ...[
+            const SizedBox(height: 12),
+            _ResumeWordCard(
+              word: state.selectedWord,
+              accent: state.accent,
+              showIpa: state.showIpa,
+              bestScore: state.bestScoreFor(state.selectedWord.id),
+              onTap: onOpenStudio,
+            ),
+          ],
           const SizedBox(height: 18),
           _WordOfDayCard(
             word: wordOfDay,
             accent: state.accent,
             showIpa: state.showIpa,
             onPractice: () {
+              HapticFeedback.lightImpact();
               state.selectWord(wordOfDay);
               onOpenStudio();
             },
@@ -150,7 +210,7 @@ class HomeScreen extends StatelessWidget {
               crossAxisCount: 2,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              childAspectRatio: 1.24,
+              childAspectRatio: 1.12,
             ),
             itemBuilder: (context, index) {
               final cat = kSpeakoraCategories[index];
@@ -248,33 +308,140 @@ class _DailyGoalCard extends StatelessWidget {
                     color: SpeakoraTheme.inkMuted,
                   ),
                 ),
-                const SizedBox(height: 10),
-                GestureDetector(
-                  onTap: onContinue,
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Open Studio',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: SpeakoraTheme.primary,
-                        ),
-                      ),
-                      SizedBox(width: 4),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 16,
-                        color: SpeakoraTheme.primary,
-                      ),
-                    ],
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: onContinue,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    minimumSize: const Size(0, 36),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                    backgroundColor: progress >= 1
+                        ? SpeakoraTheme.successSoft
+                        : SpeakoraTheme.primarySoft,
+                    foregroundColor: progress >= 1
+                        ? SpeakoraTheme.success
+                        : SpeakoraTheme.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  icon: Icon(
+                    progress >= 1
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.arrow_forward_rounded,
+                    size: 16,
+                  ),
+                  label: Text(
+                    progress >= 1 ? 'Keep practicing' : 'Open Studio',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ResumeWordCard extends StatelessWidget {
+  const _ResumeWordCard({
+    required this.word,
+    required this.accent,
+    required this.showIpa,
+    required this.onTap,
+    this.bestScore,
+  });
+
+  final WordItem word;
+  final Accent accent;
+  final bool showIpa;
+  final int? bestScore;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: SpeakoraTheme.surface,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: SpeakoraTheme.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: SpeakoraTheme.primarySoft,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: SpeakoraTheme.primary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'CONTINUE PRACTICING',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        color: SpeakoraTheme.inkMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      '${word.word}  ·  ${showIpa ? word.ipaFor(accent) : word.respelling}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: SpeakoraTheme.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (bestScore != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  '$bestScore%',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: SpeakoraTheme.scoreColor(bestScore!),
+                  ),
+                ),
+              ],
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: SpeakoraTheme.inkMuted,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -296,13 +463,8 @@ class _WordOfDayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF4F46E5), Color(0xFF6D28D9)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: SpeakoraTheme.heroGradient,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -312,9 +474,39 @@ class _WordOfDayCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -36,
+              top: -32,
+              child: Container(
+                width: 132,
+                height: 132,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.08),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 28,
+              bottom: -48,
+              child: Container(
+                width: 110,
+                height: 110,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.06),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
           SizedBox(
             width: double.infinity,
             child: Wrap(
@@ -433,6 +625,10 @@ class _WordOfDayCard extends StatelessWidget {
             ),
           ),
         ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -483,14 +679,21 @@ class _CategoryTile extends StatelessWidget {
                     child: Icon(category.icon, color: category.color, size: 20),
                   ),
                   const Spacer(),
-                  Text(
-                    '$done/$total',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: SpeakoraTheme.inkMuted,
+                  if (total > 0 && done >= total)
+                    Icon(
+                      Icons.verified_rounded,
+                      size: 16,
+                      color: category.color,
+                    )
+                  else
+                    Text(
+                      '$done/$total',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: SpeakoraTheme.inkMuted,
+                      ),
                     ),
-                  ),
                 ],
               ),
               Column(
@@ -553,7 +756,9 @@ class _DrillBanner extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: SpeakoraTheme.border),
+            border: Border.all(
+              color: SpeakoraTheme.secondary.withValues(alpha: 0.25),
+            ),
           ),
           child: Row(
             children: [
@@ -561,7 +766,7 @@ class _DrillBanner extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0F9FF),
+                  color: const Color(0xFFE0F2FE),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(
@@ -594,9 +799,18 @@ class _DrillBanner extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: SpeakoraTheme.inkMuted,
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: SpeakoraTheme.background,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: SpeakoraTheme.inkMuted,
+                ),
               ),
             ],
           ),

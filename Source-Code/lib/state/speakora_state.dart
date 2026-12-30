@@ -63,6 +63,18 @@ class SpeakoraState extends ChangeNotifier {
 
   int get todayPracticed => _weeklyPractice[DateTime.now().weekday - 1];
 
+  static const int _xpPerLevel = 100;
+  int get currentLevel => (_xp ~/ _xpPerLevel) + 1;
+  int get xpIntoLevel => _xp % _xpPerLevel;
+  int get xpForNextLevel => _xpPerLevel;
+  double get levelProgress => (xpIntoLevel / _xpPerLevel).clamp(0.0, 1.0);
+  int get weeklyTotal => _weeklyPractice.fold(0, (sum, v) => sum + v);
+
+  int get selectedWordIndex {
+    final idx = allWords.indexWhere((w) => w.id == _selectedWord.id);
+    return idx < 0 ? 0 : idx;
+  }
+
   List<WordItem> get savedWords => _savedIds
       .map(wordById)
       .whereType<WordItem>()
@@ -203,6 +215,14 @@ class SpeakoraState extends ChangeNotifier {
     final idx = list.indexWhere((w) => w.id == _selectedWord.id);
     final next = list[(idx + 1) % list.length];
     selectWord(next);
+  }
+
+  void selectPreviousWord() {
+    final list = allWords;
+    if (list.isEmpty) return;
+    final idx = list.indexWhere((w) => w.id == _selectedWord.id);
+    final prev = idx <= 0 ? list.length - 1 : idx - 1;
+    selectWord(list[prev]);
   }
 
   void setAccent(Accent accent) {

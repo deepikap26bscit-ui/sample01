@@ -66,6 +66,8 @@ class ProgressScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
         children: [
+          _LevelHeroCard(state: state),
+          const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
@@ -122,13 +124,30 @@ class ProgressScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Weekly practice',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: SpeakoraTheme.ink,
-                  ),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Weekly practice',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: SpeakoraTheme.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${state.weeklyTotal} total',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: SpeakoraTheme.primary,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
@@ -187,13 +206,30 @@ class ProgressScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Achievements',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: SpeakoraTheme.ink,
-            ),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Achievements',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: SpeakoraTheme.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${badges.where((b) => b.$3).length}/${badges.length} unlocked',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: SpeakoraTheme.inkMuted,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           GridView.builder(
@@ -204,7 +240,7 @@ class ProgressScreen extends StatelessWidget {
               crossAxisCount: 3,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 0.96,
+              childAspectRatio: 0.92,
             ),
             itemBuilder: (context, idx) {
               final b = badges[idx];
@@ -221,26 +257,45 @@ class ProgressScreen extends StatelessWidget {
                         : SpeakoraTheme.border,
                   ),
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                child: Stack(
                   children: [
-                    Icon(
-                      b.$2,
-                      size: 26,
-                      color: b.$3
-                          ? SpeakoraTheme.primary
-                          : SpeakoraTheme.inkMuted.withValues(alpha: 0.45),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      b.$1,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: b.$3
-                            ? SpeakoraTheme.ink
-                            : SpeakoraTheme.inkMuted,
+                    if (b.$3)
+                      const Positioned(
+                        right: 0,
+                        top: 0,
+                        child: Icon(
+                          Icons.check_circle_rounded,
+                          size: 14,
+                          color: SpeakoraTheme.success,
+                        ),
+                      ),
+                    Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            b.$2,
+                            size: 26,
+                            color: b.$3
+                                ? SpeakoraTheme.primary
+                                : SpeakoraTheme.inkMuted
+                                    .withValues(alpha: 0.45),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            b.$1,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: b.$3
+                                  ? SpeakoraTheme.ink
+                                  : SpeakoraTheme.inkMuted,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -366,6 +421,106 @@ class ProgressScreen extends StatelessWidget {
                 ),
               ],
             ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LevelHeroCard extends StatelessWidget {
+  const _LevelHeroCard({required this.state});
+
+  final SpeakoraState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final remainingXp = state.xpForNextLevel - state.xpIntoLevel;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: SpeakoraTheme.heroGradient,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: SpeakoraTheme.primary.withValues(alpha: 0.22),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.workspace_premium_rounded,
+                  color: Colors.white,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Level ${state.currentLevel} Speaker',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      '$remainingXp XP to Level ${state.currentLevel + 1}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white.withValues(alpha: 0.86),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  '${state.xp} XP',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: state.levelProgress,
+              minHeight: 8,
+              backgroundColor: Colors.white.withValues(alpha: 0.22),
+              color: Colors.white,
             ),
           ),
         ],

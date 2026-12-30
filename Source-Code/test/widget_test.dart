@@ -99,4 +99,51 @@ void main() {
     expect(find.text('Weekly practice'), findsOneWidget);
     expect(find.text('Achievements'), findsOneWidget);
   });
+
+  testWidgets('All tabs render cleanly on compact 320px phone without overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final state = SpeakoraState(service: PronunciationService(random: Random(3)));
+    await state.load();
+    await tester.pumpWidget(SpeakoraApp(state: state));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Speakora'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Toggle accent directly from Home header and navigate tabs.
+    await tester.tap(find.text('Library'));
+    await tester.pumpAndSettle();
+    expect(find.text('Word Library'), findsOneWidget);
+    expect(find.text('Beginner'), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Studio'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Word 1 of'), findsOneWidget);
+    await tester.tap(find.byTooltip('Next word'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Word 2 of'), findsOneWidget);
+    await tester.tap(find.byTooltip('Previous word'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Word 1 of'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Drills'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Twisters'));
+    await tester.pumpAndSettle();
+    expect(find.text('Twister mastery'), findsOneWidget);
+    await tester.tap(find.text('IPA Guide'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+    expect(find.text('Level 2 Speaker'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

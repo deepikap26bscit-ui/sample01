@@ -14,6 +14,25 @@ class SpeakoraTheme {
   static const Color ink = Color(0xFF171A2C);
   static const Color inkMuted = Color(0xFF5D647A);
   static const Color border = Color(0xFFE6E8F2);
+  static const Color primaryViolet = Color(0xFF7C3AED);
+
+  static const LinearGradient heroGradient = LinearGradient(
+    colors: [Color(0xFF4F46E5), Color(0xFF6D28D9)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient brandGradient = LinearGradient(
+    colors: [primary, primaryViolet],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient micRecordingGradient = LinearGradient(
+    colors: [Color(0xFFF97316), Color(0xFFEF4444)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 
   static const Color success = Color(0xFF10B981);
   static const Color successSoft = Color(0xFFECFDF5);
@@ -73,18 +92,21 @@ class SpeakoraTheme {
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         indicatorColor: primarySoft,
+        elevation: 0,
         height: 70,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             color: selected ? primary : inkMuted,
-            size: 24,
+            size: 23,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
             fontSize: 11,
+            letterSpacing: 0.1,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected ? primary : inkMuted,
           );

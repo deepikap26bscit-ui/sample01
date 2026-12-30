@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/speakora_catalog.dart';
@@ -25,6 +26,7 @@ class _DrillsScreenState extends State<DrillsScreen> {
     if (_lastCorrect != null) return;
     final expected = _askSecond ? 1 : 0;
     final correct = optionIndex == expected;
+    HapticFeedback.lightImpact();
     setState(() {
       _pickedOption = optionIndex;
       _lastCorrect = correct;
@@ -78,11 +80,14 @@ class _DrillsScreenState extends State<DrillsScreen> {
             ),
           ),
           Expanded(
-            child: switch (_tab) {
-              0 => _buildMinimalPairs(),
-              1 => _buildTwisters(),
-              _ => _buildPhonemeGuide(),
-            },
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: switch (_tab) {
+                0 => _buildMinimalPairs(),
+                1 => _buildTwisters(),
+                _ => _buildPhonemeGuide(),
+              },
+            ),
           ),
         ],
       ),
@@ -105,36 +110,68 @@ class _DrillsScreenState extends State<DrillsScreen> {
           ),
           child: Column(
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: SpeakoraTheme.primarySoft,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      pair.contrast,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: SpeakoraTheme.primary,
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: SpeakoraTheme.primarySoft,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        pair.contrast,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: SpeakoraTheme.primary,
+                        ),
                       ),
                     ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    'Score: ${widget.state.quizCorrect}/${widget.state.quizTotal}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: SpeakoraTheme.inkMuted,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (widget.state.quizTotal > 0) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: SpeakoraTheme.successSoft,
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              '${((widget.state.quizCorrect / widget.state.quizTotal) * 100).round()}%',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: SpeakoraTheme.success,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Text(
+                          'Score: ${widget.state.quizCorrect}/${widget.state.quizTotal}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: SpeakoraTheme.inkMuted,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 18),
               const Text(
@@ -180,53 +217,64 @@ class _DrillsScreenState extends State<DrillsScreen> {
                   ),
                 ],
               ),
-              if (_lastCorrect != null) ...[
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: _lastCorrect!
-                        ? SpeakoraTheme.successSoft
-                        : SpeakoraTheme.warningSoft,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _lastCorrect!
-                            ? 'Spot on! +10 XP'
-                            : 'Almost — try noticing the vowel/consonant shape.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: _lastCorrect!
-                              ? SpeakoraTheme.success
-                              : SpeakoraTheme.warning,
-                        ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                child: _lastCorrect == null
+                    ? const SizedBox.shrink()
+                    : Column(
+                        children: [
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: _lastCorrect!
+                                  ? SpeakoraTheme.successSoft
+                                  : SpeakoraTheme.warningSoft,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _lastCorrect!
+                                      ? 'Spot on! +10 XP'
+                                      : 'Almost — try noticing the vowel/consonant shape.',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: _lastCorrect!
+                                        ? SpeakoraTheme.success
+                                        : SpeakoraTheme.warning,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  pair.tip,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    height: 1.35,
+                                    color: SpeakoraTheme.ink,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: _nextPair,
+                              icon: const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 18,
+                              ),
+                              label: const Text('Next pair'),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        pair.tip,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          height: 1.35,
-                          color: SpeakoraTheme.ink,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: _nextPair,
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                    label: const Text('Next pair'),
-                  ),
-                ),
-              ],
+              ),
             ],
           ),
         ),
@@ -289,12 +337,69 @@ class _DrillsScreenState extends State<DrillsScreen> {
   }
 
   Widget _buildTwisters() {
+    final total = kTongueTwisters.length;
+    final done = kTongueTwisters
+        .where((t) => widget.state.isTwisterMastered(t.id))
+        .length;
+    final ratio = total == 0 ? 0.0 : done / total;
+
     return ListView.separated(
+      key: const ValueKey('drills-twisters'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-      itemCount: kTongueTwisters.length,
+      itemCount: total + 1,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
-        final t = kTongueTwisters[index];
+        if (index == 0) {
+          return Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: SpeakoraTheme.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: SpeakoraTheme.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Twister mastery',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: SpeakoraTheme.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '$done / $total',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: SpeakoraTheme.success,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: ratio,
+                    minHeight: 7,
+                    backgroundColor: SpeakoraTheme.successSoft,
+                    color: SpeakoraTheme.success,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        final t = kTongueTwisters[index - 1];
         final mastered = widget.state.isTwisterMastered(t.id);
 
         return Container(
@@ -311,37 +416,47 @@ class _DrillsScreenState extends State<DrillsScreen> {
             children: [
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: t.difficulty.softColor,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      t.difficulty.label,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: t.difficulty.color,
-                      ),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: t.difficulty.softColor,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            t.difficulty.label,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: t.difficulty.color,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          t.targetSound,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: SpeakoraTheme.primary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    t.targetSound,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: SpeakoraTheme.primary,
-                    ),
-                  ),
-                  const Spacer(),
                   IconButton(
                     tooltip: mastered ? 'Unmark mastered' : 'Mark mastered',
-                    onPressed: () => widget.state.toggleTwisterMastered(t.id),
+                    onPressed: () {
+                      HapticFeedback.selectionClick();
+                      widget.state.toggleTwisterMastered(t.id);
+                    },
                     icon: Icon(
                       mastered
                           ? Icons.check_circle_rounded
@@ -381,6 +496,7 @@ class _DrillsScreenState extends State<DrillsScreen> {
 
   Widget _buildPhonemeGuide() {
     return ListView.separated(
+      key: const ValueKey('drills-phonemes'),
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       itemCount: kPhonemes.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -419,7 +535,10 @@ class _DrillsScreenState extends State<DrillsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           p.name,
@@ -429,7 +548,6 @@ class _DrillsScreenState extends State<DrillsScreen> {
                             color: SpeakoraTheme.ink,
                           ),
                         ),
-                        const SizedBox(width: 8),
                         Text(
                           p.group,
                           style: const TextStyle(
