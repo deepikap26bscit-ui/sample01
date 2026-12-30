@@ -5,6 +5,7 @@ import '../data/speakora_catalog.dart';
 import '../models/word_item.dart';
 import '../state/speakora_state.dart';
 import '../theme/speakora_theme.dart';
+import '../widgets/logout_dialog.dart';
 
 /// Home screen designed for clarity, quick navigation, and comfortable mobile use.
 class HomeScreen extends StatelessWidget {
@@ -16,6 +17,8 @@ class HomeScreen extends StatelessWidget {
     required this.onOpenCategory,
     required this.onOpenDrills,
     required this.onOpenProgress,
+    this.onOpenDrillsTab,
+    this.onSignOut,
   });
 
   final SpeakoraState state;
@@ -24,6 +27,8 @@ class HomeScreen extends StatelessWidget {
   final ValueChanged<String> onOpenCategory;
   final VoidCallback onOpenDrills;
   final VoidCallback onOpenProgress;
+  final ValueChanged<int>? onOpenDrillsTab;
+  final VoidCallback? onSignOut;
 
   String _greetingText() {
     final hour = DateTime.now().hour;
@@ -55,6 +60,12 @@ class HomeScreen extends StatelessWidget {
                 state.accent == Accent.us ? Accent.uk : Accent.us,
               );
             },
+            onLogout: onSignOut == null
+                ? null
+                : () async {
+                    final ok = await showLogoutConfirmDialog(context);
+                    if (ok) onSignOut!();
+                  },
           ),
           const SizedBox(height: 20),
           _SectionHeading(
@@ -151,18 +162,28 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           const _SectionHeading(
-            title: 'Guided Drills',
-            trailing: 'Ear & fluency',
+            title: 'Learning Activities',
+            trailing: 'Speak, listen & master',
           ),
           const SizedBox(height: 10),
-          _DrillHighlightRow(
+          _LearningActivitiesGrid(
             quizCorrect: state.quizCorrect,
             quizTotal: state.quizTotal,
             twistersDone: state.masteredTwisters.length,
             twistersTotal: kTongueTwisters.length,
-            onOpenDrills: () {
+            masteredWords: state.masteredCount,
+            totalWords: state.allWords.length,
+            onOpenStudio: () {
               HapticFeedback.selectionClick();
-              onOpenDrills();
+              onOpenStudio();
+            },
+            onOpenDrillsTab: (tabIndex) {
+              HapticFeedback.selectionClick();
+              if (onOpenDrillsTab != null) {
+                onOpenDrillsTab!(tabIndex);
+              } else {
+                onOpenDrills();
+              }
             },
           ),
         ],
@@ -177,12 +198,14 @@ class _BrandHeader extends StatelessWidget {
     required this.accent,
     required this.streakDays,
     required this.onToggleAccent,
+    this.onLogout,
   });
 
   final String greeting;
   final Accent accent;
   final int streakDays;
   final VoidCallback onToggleAccent;
+  final VoidCallback? onLogout;
 
   @override
   Widget build(BuildContext context) {
@@ -265,7 +288,7 @@ class _BrandHeader extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
           decoration: BoxDecoration(
             color: const Color(0xFFFFF7ED),
             borderRadius: BorderRadius.circular(99),
@@ -278,10 +301,10 @@ class _BrandHeader extends StatelessWidget {
             children: [
               const Icon(
                 Icons.local_fire_department_rounded,
-                size: 16,
+                size: 15,
                 color: SpeakoraTheme.accentCoral,
               ),
-              const SizedBox(width: 3),
+              const SizedBox(width: 2),
               Text(
                 '${streakDays}d',
                 style: const TextStyle(
@@ -293,6 +316,29 @@ class _BrandHeader extends StatelessWidget {
             ],
           ),
         ),
+        if (onLogout != null) ...[
+          const SizedBox(width: 4),
+          IconButton(
+            key: const Key('home-logout-btn'),
+            tooltip: 'Log out',
+            onPressed: onLogout,
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+            padding: const EdgeInsets.all(6),
+            style: IconButton.styleFrom(
+              backgroundColor: SpeakoraTheme.surface,
+              side: const BorderSide(color: SpeakoraTheme.border),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(11),
+              ),
+            ),
+            icon: const Icon(
+              Icons.logout_rounded,
+              size: 17,
+              color: SpeakoraTheme.inkMuted,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -492,98 +538,157 @@ class _DailyGoalCard extends StatelessWidget {
               : SpeakoraTheme.border,
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 64,
-            height: 64,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                CircularProgressIndicator(
-                  value: progress,
-                  strokeWidth: 7,
-                  backgroundColor: complete
-                      ? SpeakoraTheme.successSoft
-                      : SpeakoraTheme.primarySoft,
-                  color: complete
-                      ? SpeakoraTheme.success
-                      : SpeakoraTheme.primary,
-                  strokeCap: StrokeCap.round,
-                ),
-                Center(
-                  child: Text(
-                    '${state.todayPracticed}/${state.dailyGoal}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: SpeakoraTheme.ink,
+          Row(
+            children: [
+              SizedBox(
+                width: 64,
+                height: 64,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CircularProgressIndicator(
+                      value: progress,
+                      strokeWidth: 7,
+                      backgroundColor: complete
+                          ? SpeakoraTheme.successSoft
+                          : SpeakoraTheme.primarySoft,
+                      color: complete
+                          ? SpeakoraTheme.success
+                          : SpeakoraTheme.primary,
+                      strokeCap: StrokeCap.round,
                     ),
-                  ),
+                    Center(
+                      child: Text(
+                        '${state.todayPracticed}/${state.dailyGoal}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: SpeakoraTheme.ink,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      complete
+                          ? 'Daily goal reached'
+                          : 'Keep your streak growing',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: SpeakoraTheme.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      complete
+                          ? 'Great work today! Try a quick drill to earn bonus XP.'
+                          : '$remaining more word${remaining == 1 ? '' : 's'} left to finish today.',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        height: 1.3,
+                        color: SpeakoraTheme.inkMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: onContinue,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 6,
+                        ),
+                        minimumSize: const Size(0, 34),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                        backgroundColor: complete
+                            ? SpeakoraTheme.successSoft
+                            : SpeakoraTheme.primarySoft,
+                        foregroundColor: complete
+                            ? SpeakoraTheme.success
+                            : SpeakoraTheme.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      icon: Icon(
+                        complete
+                            ? Icons.check_circle_outline_rounded
+                            : Icons.play_arrow_rounded,
+                        size: 16,
+                      ),
+                      label: Text(
+                        complete ? 'Keep practicing' : 'Start session',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  complete ? 'Daily goal reached' : 'Keep your streak growing',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: SpeakoraTheme.ink,
-                  ),
+          const Divider(height: 22, color: SpeakoraTheme.border),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              const Text(
+                'Daily target:',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: SpeakoraTheme.inkMuted,
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  complete
-                      ? 'Great work today! Try a quick drill to earn bonus XP.'
-                      : '$remaining more word${remaining == 1 ? '' : 's'} left to finish today.',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    height: 1.3,
-                    color: SpeakoraTheme.inkMuted,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextButton.icon(
-                  onPressed: onContinue,
-                  style: TextButton.styleFrom(
+              ),
+              ...[5, 8, 12, 15].map((goal) {
+                final active = state.dailyGoal == goal;
+                return InkWell(
+                  key: Key('home-goal-$goal'),
+                  borderRadius: BorderRadius.circular(99),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    state.setDailyGoal(goal);
+                  },
+                  child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 6,
+                      horizontal: 10,
+                      vertical: 4,
                     ),
-                    minimumSize: const Size(0, 34),
-                    tapTargetSize: MaterialTapTargetSize.padded,
-                    backgroundColor: complete
-                        ? SpeakoraTheme.successSoft
-                        : SpeakoraTheme.primarySoft,
-                    foregroundColor: complete
-                        ? SpeakoraTheme.success
-                        : SpeakoraTheme.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                    decoration: BoxDecoration(
+                      color: active
+                          ? SpeakoraTheme.primary
+                          : SpeakoraTheme.background,
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(
+                        color: active
+                            ? SpeakoraTheme.primary
+                            : SpeakoraTheme.border,
+                      ),
                     ),
-                  ),
-                  icon: Icon(
-                    complete
-                        ? Icons.check_circle_outline_rounded
-                        : Icons.play_arrow_rounded,
-                    size: 16,
-                  ),
-                  label: Text(
-                    complete ? 'Keep practicing' : 'Start session',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                    child: Text(
+                      '$goal',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: active ? Colors.white : SpeakoraTheme.inkMuted,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                );
+              }),
+            ],
           ),
         ],
       ),
@@ -982,55 +1087,96 @@ class _CategoryTile extends StatelessWidget {
   }
 }
 
-class _DrillHighlightRow extends StatelessWidget {
-  const _DrillHighlightRow({
+class _LearningActivitiesGrid extends StatelessWidget {
+  const _LearningActivitiesGrid({
     required this.quizCorrect,
     required this.quizTotal,
     required this.twistersDone,
     required this.twistersTotal,
-    required this.onOpenDrills,
+    required this.masteredWords,
+    required this.totalWords,
+    required this.onOpenStudio,
+    required this.onOpenDrillsTab,
   });
 
   final int quizCorrect;
   final int quizTotal;
   final int twistersDone;
   final int twistersTotal;
-  final VoidCallback onOpenDrills;
+  final int masteredWords;
+  final int totalWords;
+  final VoidCallback onOpenStudio;
+  final ValueChanged<int> onOpenDrillsTab;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: _MiniDrillCard(
-            title: 'Minimal Pairs',
-            subtitle: quizTotal == 0
-                ? 'Ship vs. sheep'
-                : '$quizCorrect/$quizTotal right',
-            icon: Icons.hearing_rounded,
-            color: SpeakoraTheme.secondary,
-            softColor: const Color(0xFFE0F2FE),
-            onTap: onOpenDrills,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: _ActivityCard(
+                key: const Key('activity-speak-score'),
+                title: 'Speak & Score',
+                subtitle: '$masteredWords/$totalWords mastered',
+                icon: Icons.mic_rounded,
+                color: SpeakoraTheme.primary,
+                softColor: SpeakoraTheme.primarySoft,
+                onTap: onOpenStudio,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ActivityCard(
+                key: const Key('activity-minimal-pairs'),
+                title: 'Minimal Pairs',
+                subtitle: quizTotal == 0
+                    ? 'Ship vs. sheep'
+                    : '$quizCorrect/$quizTotal right',
+                icon: Icons.hearing_rounded,
+                color: SpeakoraTheme.secondary,
+                softColor: const Color(0xFFE0F2FE),
+                onTap: () => onOpenDrillsTab(0),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _MiniDrillCard(
-            title: 'Twisters',
-            subtitle: '$twistersDone/$twistersTotal mastered',
-            icon: Icons.bolt_rounded,
-            color: SpeakoraTheme.accentCoral,
-            softColor: const Color(0xFFFFF7ED),
-            onTap: onOpenDrills,
-          ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _ActivityCard(
+                key: const Key('activity-twisters'),
+                title: 'Tongue Twisters',
+                subtitle: '$twistersDone/$twistersTotal mastered',
+                icon: Icons.bolt_rounded,
+                color: SpeakoraTheme.accentCoral,
+                softColor: const Color(0xFFFFF7ED),
+                onTap: () => onOpenDrillsTab(1),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ActivityCard(
+                key: const Key('activity-ipa-guide'),
+                title: 'IPA Sound Guide',
+                subtitle: '12 key sounds',
+                icon: Icons.record_voice_over_rounded,
+                color: SpeakoraTheme.success,
+                softColor: SpeakoraTheme.successSoft,
+                onTap: () => onOpenDrillsTab(2),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-class _MiniDrillCard extends StatelessWidget {
-  const _MiniDrillCard({
+class _ActivityCard extends StatelessWidget {
+  const _ActivityCard({
+    super.key,
     required this.title,
     required this.subtitle,
     required this.icon,

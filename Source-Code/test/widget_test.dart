@@ -130,14 +130,29 @@ void main() {
     expect(find.text('Word of the Day'), findsOneWidget);
     expect(find.text('Quick Navigation'), findsOneWidget);
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.scrollUntilVisible(
+      find.text("Today's Goal"),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text("Today's Goal"), findsOneWidget);
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+    await tester.scrollUntilVisible(
+      find.text('Practice Categories'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Practice Categories'), findsOneWidget);
-    expect(find.text('Guided Drills'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Learning Activities'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Learning Activities'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // Toggle accent directly from Home header and navigate tabs.
@@ -360,6 +375,75 @@ void main() {
     expect(state.userEmail, 'priya@speakora.app');
     expect(find.byKey(const Key('speakora-register')), findsNothing);
     expect(find.textContaining('Priya'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Home daily goal adjuster, learning activities routing, and logout work',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final state = SpeakoraState();
+    await state.load();
+    state.register(name: 'Maya Rao', email: 'maya@speakora.app');
+    await tester.pumpWidget(SpeakoraApp(state: state));
+    await tester.pumpAndSettle();
+
+    // Daily goal quick-select updates goal right on Home.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home-goal-12')),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home-goal-12')));
+    await tester.pumpAndSettle();
+    expect(state.dailyGoal, 12);
+
+    // Tapping Tongue Twisters activity opens Drills directly on Twisters tab.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('activity-twisters')),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('activity-twisters')));
+    await tester.pumpAndSettle();
+    expect(find.text('Twister mastery'), findsOneWidget);
+
+    // Return Home and test logout cancel + confirm flow.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Home'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('home-logout-btn')),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('home-logout-btn')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('logout-confirm-dialog')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('logout-cancel-btn')));
+    await tester.pumpAndSettle();
+    expect(state.isLoggedIn, isTrue);
+    expect(find.text('Speakora'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('home-logout-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('logout-confirm-btn')));
+    await tester.pumpAndSettle();
+
+    expect(state.isLoggedIn, isFalse);
+    expect(find.byKey(const Key('speakora-login')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -45,6 +45,7 @@ class SpeakoraApp extends StatefulWidget {
 
 class _SpeakoraAppState extends State<SpeakoraApp> {
   int _tabIndex = 0;
+  int _drillsTabIndex = 0;
   String _libraryFilter = 'all';
   late bool _showingSplash = widget.showSplash;
   late bool _showingLogin = widget.requireLogin || widget.showRegister;
@@ -56,7 +57,24 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
 
   void _openDrills() => setState(() => _tabIndex = 3);
 
+  void _openDrillsTab(int subTab) {
+    setState(() {
+      _drillsTabIndex = subTab;
+      _tabIndex = 3;
+    });
+  }
+
   void _openProgress() => setState(() => _tabIndex = 4);
+
+  void _signOut() {
+    widget.state.signOut();
+    setState(() {
+      _tabIndex = 0;
+      _drillsTabIndex = 0;
+      _showingRegister = false;
+      _showingLogin = true;
+    });
+  }
 
   void _openCategory(String categoryId) {
     setState(() {
@@ -125,7 +143,9 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
                   onOpenStudio: _openStudio,
                   onOpenCategory: _openCategory,
                   onOpenDrills: _openDrills,
+                  onOpenDrillsTab: _openDrillsTab,
                   onOpenProgress: _openProgress,
+                  onSignOut: _signOut,
                 ),
                 PracticeScreen(
                   state: widget.state,
@@ -135,18 +155,16 @@ class _SpeakoraAppState extends State<SpeakoraApp> {
                   onSelectWord: _openStudio,
                 ),
                 StudioScreen(state: widget.state),
-                DrillsScreen(state: widget.state),
+                DrillsScreen(
+                  state: widget.state,
+                  selectedTab: _drillsTabIndex,
+                  onTabChanged: (tab) =>
+                      setState(() => _drillsTabIndex = tab),
+                ),
                 ProgressScreen(
                   state: widget.state,
                   onOpenWord: _openStudio,
-                  onSignOut: () {
-                    widget.state.signOut();
-                    setState(() {
-                      _tabIndex = 0;
-                      _showingRegister = false;
-                      _showingLogin = true;
-                    });
-                  },
+                  onSignOut: _signOut,
                 ),
               ],
             ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/word_item.dart';
 import '../state/speakora_state.dart';
 import '../theme/speakora_theme.dart';
+import '../widgets/logout_dialog.dart';
 
 /// Progress dashboard: streak, XP, weekly chart, achievements, and preferences.
 class ProgressScreen extends StatelessWidget {
@@ -410,7 +411,7 @@ class ProgressScreen extends StatelessWidget {
                   onChanged: (_) => state.toggleShowIpa(),
                 ),
                 const Divider(color: SpeakoraTheme.border),
-                if (state.userEmail.isNotEmpty && onSignOut != null) ...[
+                if (onSignOut != null) ...[
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(
@@ -420,7 +421,9 @@ class ProgressScreen extends StatelessWidget {
                     title: Text(
                       state.userName.isNotEmpty
                           ? state.userName
-                          : state.userEmail,
+                          : state.userEmail.isNotEmpty
+                              ? state.userEmail
+                              : 'Speakora Learner',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -429,16 +432,21 @@ class ProgressScreen extends StatelessWidget {
                       ),
                     ),
                     subtitle: Text(
-                      state.userName.isNotEmpty
+                      state.userName.isNotEmpty && state.userEmail.isNotEmpty
                           ? state.userEmail
                           : 'Signed in locally',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 11.5),
                     ),
-                    trailing: TextButton(
-                      onPressed: onSignOut,
-                      child: const Text('Sign out'),
+                    trailing: TextButton.icon(
+                      key: const Key('progress-logout-btn'),
+                      onPressed: () async {
+                        final ok = await showLogoutConfirmDialog(context);
+                        if (ok) onSignOut!();
+                      },
+                      icon: const Icon(Icons.logout_rounded, size: 16),
+                      label: const Text('Log out'),
                     ),
                   ),
                   const Divider(color: SpeakoraTheme.border),

@@ -7,20 +7,37 @@ import '../theme/speakora_theme.dart';
 
 /// Interactive drills for Minimal Pairs, Tongue Twisters, and IPA Phonemes.
 class DrillsScreen extends StatefulWidget {
-  const DrillsScreen({super.key, required this.state});
+  const DrillsScreen({
+    super.key,
+    required this.state,
+    this.selectedTab,
+    this.onTabChanged,
+  });
 
   final SpeakoraState state;
+  final int? selectedTab;
+  final ValueChanged<int>? onTabChanged;
 
   @override
   State<DrillsScreen> createState() => _DrillsScreenState();
 }
 
 class _DrillsScreenState extends State<DrillsScreen> {
-  int _tab = 0;
+  int _localTab = 0;
   int _pairIndex = 0;
   bool _askSecond = false;
   bool? _lastCorrect;
   int? _pickedOption;
+
+  int get _tab => widget.selectedTab ?? _localTab;
+
+  void _selectTab(int index) {
+    if (widget.onTabChanged != null) {
+      widget.onTabChanged!(index);
+    } else {
+      setState(() => _localTab = index);
+    }
+  }
 
   void _pickPairOption(int optionIndex) {
     if (_lastCorrect != null) return;
@@ -63,17 +80,17 @@ class _DrillsScreenState extends State<DrillsScreen> {
                   _TabPill(
                     label: 'Pairs',
                     selected: _tab == 0,
-                    onTap: () => setState(() => _tab = 0),
+                    onTap: () => _selectTab(0),
                   ),
                   _TabPill(
                     label: 'Twisters',
                     selected: _tab == 1,
-                    onTap: () => setState(() => _tab = 1),
+                    onTap: () => _selectTab(1),
                   ),
                   _TabPill(
                     label: 'IPA Guide',
                     selected: _tab == 2,
-                    onTap: () => setState(() => _tab = 2),
+                    onTap: () => _selectTab(2),
                   ),
                 ],
               ),
